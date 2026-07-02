@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Security Command Center</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #080a0c;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .dashboard {
+            display: flex;
+            max-width: 1100px;
+            width: 100%;
+            gap: 20px;
+        }
+
+        .main-panel {
+            flex: 2;
+            text-align: center;
+            background: #0c0f12;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #1f2937;
+        }
+
+        .side-panel {
+            flex: 1;
+            background: #0c0f12;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #1f2937;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            color: #ff3d00;
+            margin: 0 0 5px 0;
+            font-size: 24px;
+        }
+
+        p {
+            color: #64748b;
+            margin: 0 0 15px 0;
+            font-size: 13px;
+        }
+
+        img {
+            border: 2px solid #334155;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 640px;
+            background: #000;
+        }
+
+        .control-group {
+            background: #11151a;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #00e5ff;
+            text-align: left;
+        }
+
+        .control-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #00e5ff;
+            font-size: 14px;
+        }
+
+        .control-title-margin {
+            margin-bottom: 15px;
+        }
+
+        .slider {
+            width: 100%;
+            margin-top: 5px;
+            cursor: pointer;
+        }
+
+        .btn {
+            background: #ff3d00;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .alert-item {
+            background: #1a1f26;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            border-left: 3px solid #ff3d00;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .alert-time {
+            color: #64748b;
+        }
+
+        .empty-alerts {
+            color: #475569;
+            text-align: center;
+        }
+
+        .badge {
+            background: #1e293b;
+            color: #00e5ff;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            border: 1px solid #334155;
+        }
+    </style>
+    <script>
+        function updateSettings() {
+            var sliderValue = document.getElementById("tripwireSlider").value;
+            var btn = document.getElementById("muteBtn");
+            var isMuted = btn.getAttribute("data-muted") === "true";
+
+            fetch("/update_settings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ procent: parseFloat(sliderValue) / 100, muted: isMuted })
+            });
+            document.getElementById("sliderLabel").innerText = sliderValue + "%";
+        }
+
+        function toggleMute() {
+            var btn = document.getElementById("muteBtn");
+            var isMuted = btn.getAttribute("data-muted") === "true";
+
+            if (isMuted) {
+                btn.setAttribute("data-muted", "false");
+                btn.style.backgroundColor = "#ff3d00";
+                btn.innerText = "Dezactivează Alarma (Mute)";
+            } else {
+                btn.setAttribute("data-muted", "true");
+                btn.style.backgroundColor = "#2e7d32";
+                btn.innerText = "Alarmă Oprită (Muted)";
+            }
+            updateSettings();
+        }
+
+        setInterval(function () {
+            fetch("/get_alerts")
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    var listHtml = "";
+                    for (var i = 0; i < data.length; i++) {
+                        listHtml += "<div class=\"alert-item\">" +
+                            "<span>⚠️ Trecere: <b>" + data[i].obiect + "</b></span>" +
+                            "<span class=\"alert-time\">" + data[i].timp + "</span>" +
+                            "</div>";
+                    }
+                    document.getElementById("alertsList").innerHTML = listHtml || "<p class=\"empty-alerts\">Nicio alertă înregistrată</p>";
+                });
+        }, 1000);
+    </script>
+</head>
+
+<body>
+    <div class="dashboard">
+        <div class="main-panel">
+            <h1>AI Security Command Center</h1>
+            <p>Sistem Control Perimetru & Telemetrie Vizuală YOLOv5</p>
+            <div>
+                <img src="/video_feed" alt="Flux Principal Inactiv">
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="control-group">
+                <div class="control-title">Poziție Barieră Virtuală (Y-Axis): <span id="sliderLabel"
+                        class="badge">65%</span></div>
+                <input type="range" id="tripwireSlider" title="Poziție barieră virtuală în procente" class="slider"
+                    min="10" max="90" value="65" oninput="updateSettings()">
+            </div>
+
+            <div class="control-group">
+                <div class="control-title">Gestionare Alertă Stocare</div>
+                <button id="muteBtn" data-muted="false" class="btn" onclick="toggleMute()">Dezactivează Alarma
+                    (Mute)</button>
+            </div>
+
+            <div class="control-group">
+                <div class="control-title control-title-margin">Log Evenimente Live (Ultimele 5)</div>
+                <div id="alertsList">
+                    <p class="empty-alerts">Se încarcă logurile...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,10 @@
+[project]
+name = "yolo-flask-app"
+version = "0.1.0"
+dependencies = [
+    "flask",
+    "opencv-python",
+    "torch",
+    "torchvision",
+    "pandas"
+]
